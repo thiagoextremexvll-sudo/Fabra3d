@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FABRA 3D - Gestão de Produção</title>
+    <title>FABRA 3D - Gestão em Nuvem</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <style>
         :root {
             --bg-body: #050505;     
@@ -26,7 +29,6 @@
         .brand-title span { color: var(--primary); }
         .brand-subtitle { color: var(--primary); font-size: 0.85rem; letter-spacing: 3px; text-transform: uppercase; font-weight: bold; margin-top: 5px; }
 
-        /* Navegação Otimizada para Toque */
         .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); overflow-x: auto; padding-bottom: 5px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
         .tabs::-webkit-scrollbar { display: none; }
         .tab-btn { background: none; border: none; color: var(--text-dim); padding: 12px 16px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: 0.3s; white-space: nowrap; }
@@ -60,7 +62,6 @@
         .btn-sell { background: var(--info); color: #000; padding: 5px 10px; font-size: 0.75rem; border-radius: 4px; }
         .btn-whats { background: #25D366; color: white; padding: 15px; width: 100%; font-size: 1rem; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 
-        /* Tabelas Deslizantes */
         .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 6px; }
         table { width: 100%; border-collapse: collapse; white-space: nowrap; }
         th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border); }
@@ -92,7 +93,6 @@
         .btn-acao { background: none; border: none; font-weight: bold; cursor: pointer; padding: 5px; transition: 0.2s; }
         .btn-acao:hover { transform: scale(1.1); }
 
-        /* Kanban Otimizado */
         .kanban-board { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px; min-height: 400px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
         .kanban-col { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; min-width: 280px; flex: 0 0 auto; display: flex; flex-direction: column; scroll-snap-align: start; }
         .kanban-header { padding: 12px; font-weight: bold; text-align: center; border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; color: var(--text-main); }
@@ -109,41 +109,34 @@
         .btn-k:hover:not(:disabled) { background: var(--primary); color: #000; border-color: var(--primary); }
         .btn-k:disabled { opacity: 0.3; cursor: not-allowed; }
 
-        /* Orçamentos */
         .orc-item-row { display: grid; grid-template-columns: 3fr 1fr 1fr 40px; gap: 10px; margin-bottom: 10px; align-items: center; background: #0a0c12; padding: 10px; border-radius: 6px; border: 1px solid var(--border); border-left: 3px solid var(--primary); }
         .orc-total-box { background: var(--bg-card); padding: 20px; border-radius: 8px; border: 1px solid var(--success); text-align: right; margin-top: 20px; box-shadow: 0 0 15px rgba(0, 230, 118, 0.1); }
         .orc-total-box h2 { margin: 0; color: var(--success); font-size: 2rem; }
 
-        /* =========================================
-           REGRAS RESPONSIVAS PARA SMARTPHONES 
-           ========================================= */
+        /* Loader de Nuvem */
+        #loader-nuvem { display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-body); z-index: 9999; color: var(--primary); font-weight: bold; font-size: 1.2rem; }
+        .spinner { border: 4px solid rgba(0, 229, 255, 0.1); border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
         @media (max-width: 768px) {
-            body { padding: 10px; }
-            .card { padding: 15px; }
-            .brand-title { font-size: 2.2rem; }
-            .brand-header { margin-bottom: 20px; }
-            
-            /* Inputs Lado a Lado viram Coluna Única */
+            body { padding: 10px; } .card { padding: 15px; } .brand-title { font-size: 2.2rem; } .brand-header { margin-bottom: 20px; }
             .grid-mobile-stack { grid-template-columns: 1fr !important; }
-            
-            /* Ajuste dos botões de ação e desconto do orçamento */
             .flex-mobile-stack { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
-            
-            /* Ajuste da cor no Cadastro */
             .color-row { grid-template-columns: 1fr 80px 40px; }
-            
-            /* Redesenho da linha do item do Orçamento para celular */
             .orc-item-row { display: flex; flex-direction: column; align-items: flex-start; padding: 15px; position: relative; }
             .orc-item-row button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); padding: 15px; }
-            
-            /* O Kanban no mobile ocupa 85% da tela para mostrar que tem mais do lado */
             .kanban-col { min-width: 85vw; }
         }
     </style>
 </head>
 <body>
 
-<div class="container">
+<div id="loader-nuvem">
+    <div class="spinner"></div>
+    Conectando ao Supabase...
+</div>
+
+<div class="container" id="app-content" style="display:none;">
     <div class="brand-header">
         <h1 class="brand-title">FABRA <span>3D</span></h1>
         <h2 class="brand-subtitle">Gestão de Produção</h2>
@@ -187,7 +180,7 @@
                     </label>
                 </div>
             </div>
-            <button class="btn-main" id="btn-save-est" onclick="salvarEstoque()">Salvar Material</button>
+            <button class="btn-main" id="btn-save-est" onclick="salvarEstoque()">Salvar Material na Nuvem</button>
             <button class="btn-cancel" id="btn-cancel-est" onclick="limparEstoque()">Cancelar Edição</button>
         </div>
         <div class="card">
@@ -238,7 +231,7 @@
                 </div>
             </div>
 
-            <button class="btn-main" id="btn-save-peca" onclick="salvarPeca()">Salvar no Catálogo (Apenas Receita)</button>
+            <button class="btn-main" id="btn-save-peca" onclick="salvarPeca()">Salvar no Catálogo (Nuvem)</button>
             <button class="btn-cancel" id="btn-cancel-peca" onclick="limparPeca()">Cancelar Edição</button>
         </div>
     </div>
@@ -332,36 +325,74 @@
                 <div class="input-group"><label>Taxa Fixa Venda (R$)</label><input type="number" id="cfg-fixo" value="2.00"></div>
                 <div class="input-group"><label>Custo Embalagem (R$)</label><input type="number" id="cfg-emb" value="4.00"></div>
             </div>
-            <button class="btn-main" onclick="salvarConfig()">Salvar Configurações</button>
+            <button class="btn-main" onclick="salvarConfig()">Salvar Configurações na Nuvem</button>
         </div>
         <div class="card">
-            <button class="btn-reset" onclick="zerarSistema()">⚠️ ZERAR SISTEMA INTEIRO</button>
+            <button class="btn-reset" onclick="zerarNuvem()">⚠️ ZERAR BANCO DE DADOS NA NUVEM</button>
         </div>
     </div>
 </div>
 
 <script>
-    // --- DATABASE FABRA 3D FINAL ---
-    const prefix = 'fabra_erp_final_'; 
-    let dbEst = JSON.parse(localStorage.getItem(prefix+'est')) || [];
-    let dbPec = JSON.parse(localStorage.getItem(prefix+'pec')) || [];
-    let dbPed = JSON.parse(localStorage.getItem(prefix+'ped')) || []; 
-    let dbFluxo = JSON.parse(localStorage.getItem(prefix+'fluxo')) || [];
-    let dbCfg = JSON.parse(localStorage.getItem(prefix+'cfg')) || { vendedor: 'Thiago Aragão', prazoPadrao: 5, taxaVar: 14, taxaFixa: 2.00, custoEmb: 4.00 };
+    // ==========================================
+    // INTEGRAÇÃO COM SUPABASE (NUVEM)
+    // ==========================================
+    const { createClient } = supabase;
+
+    // URL INSERIDA AUTOMATICAMENTE
+    const supabaseUrl = 'https://sojpahigqgbbcniipjtl.supabase.co';
+    
+    // 🚨 COLE SUA CHAVE 'anon public' AQUI ABAIXO 🚨
+    const supabaseKey = 'COLE_SUA_CHAVE_AQUI';
+    
+    const supabaseDb = createClient(supabaseUrl, supabaseKey);
+
+    let dbEst = [];
+    let dbPec = [];
+    let dbPed = []; 
+    let dbFluxo = [];
+    let dbCfg = { vendedor: 'Thiago Aragão', prazoPadrao: 5, taxaVar: 14, taxaFixa: 2.00, custoEmb: 4.00 };
     
     let orcItens = [];
 
-    window.onload = function() { 
+    window.onload = async function() { 
+        await carregarNuvem();
+        
+        document.getElementById('loader-nuvem').style.display = 'none';
+        document.getElementById('app-content').style.display = 'block';
+
         togglePesoInv(); switchTab('home'); 
     };
 
-    function zerarSistema() {
-        if(confirm("⚠️ TEM CERTEZA ABSOLUTA?\n\nIsso vai apagar todo o seu estoque, catálogo, fluxo de caixa e pedidos deste dispositivo. Ação irreversível.")) {
-            Object.keys(localStorage).forEach(key => { if(key.startsWith(prefix)) localStorage.removeItem(key); });
-            alert("Sistema zerado com sucesso."); window.location.reload();
+    // --- FUNÇÕES DA NUVEM ---
+
+    async function carregarNuvem() {
+        const { data, error } = await supabaseDb.from('fabra_state').select('*');
+        if (data && data.length > 0) {
+            data.forEach(row => {
+                if (row.id === 'est') dbEst = row.data || [];
+                if (row.id === 'pec') dbPec = row.data || [];
+                if (row.id === 'ped') dbPed = row.data || [];
+                if (row.id === 'fluxo') dbFluxo = row.data || [];
+                if (row.id === 'cfg') dbCfg = row.data || dbCfg;
+            });
         }
     }
 
+    function syncNuvem(tabelaID, dados) {
+        supabaseDb.from('fabra_state').upsert({ id: tabelaID, data: dados }).then(({error}) => {
+            if(error) console.error("Erro ao salvar na nuvem:", error);
+        });
+    }
+
+    async function zerarNuvem() {
+        if(confirm("⚠️ TEM CERTEZA ABSOLUTA?\n\nIsso vai apagar todo o banco de dados do Supabase e esvaziar seu ERP em TODOS os dispositivos. Ação irreversível.")) {
+            await supabaseDb.from('fabra_state').delete().neq('id', 'zero');
+            alert("Nuvem zerada com sucesso."); window.location.reload();
+        }
+    }
+
+    // --- NAVEGAÇÃO ---
     function switchTab(id) {
         document.querySelectorAll('.view, .tab-btn').forEach(el => el.classList.remove('active'));
         document.getElementById(id).classList.add('active');
@@ -426,7 +457,7 @@
                 if (idxF !== -1) {
                     dbFluxo[idxF].valor = custo;
                     dbFluxo[idxF].item = `Filamento: ${nome} (${peso}g)`;
-                    localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo));
+                    syncNuvem('fluxo', dbFluxo);
                 }
             }
         } else {
@@ -434,13 +465,13 @@
             if (autoGasto && autoGasto.checked) {
                 mat.idFluxo = Date.now().toString() + '1'; 
                 dbFluxo.push({ id: mat.idFluxo, data: new Date().toLocaleDateString('pt-BR'), item: `Filamento: ${nome} (${peso}g)`, tipo: 'Filamento', valor: custo, categoria: 'saida' });
-                localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo));
+                syncNuvem('fluxo', dbFluxo);
             }
             dbEst.push(mat);
         }
 
-        localStorage.setItem(prefix+'est', JSON.stringify(dbEst));
-        limparEstoque(); renderEst(); alert("Material Salvo!");
+        syncNuvem('est', dbEst);
+        limparEstoque(); renderEst(); alert("Material Salvo na Nuvem!");
     }
 
     function editarEst(id) {
@@ -457,7 +488,7 @@
         document.getElementById('est-peso').value = ""; document.getElementById('est-custo').value = "";
         document.getElementById('box-auto-invest').style.display = 'block'; document.getElementById('est-auto-gasto').checked = true; 
         document.getElementById('ind-est').style.display = 'none'; document.getElementById('btn-cancel-est').style.display = 'none'; 
-        document.getElementById('btn-save-est').innerText = "Salvar Material";
+        document.getElementById('btn-save-est').innerText = "Salvar Material na Nuvem";
     }
 
     function renderEst() {
@@ -472,8 +503,8 @@
     function excluirEst(id) { 
         if(confirm("Apagar material? Se estiver sincronizado no Caixa, também será removido de lá.")) { 
             const mat = dbEst.find(m => m.id === id);
-            if (mat && mat.idFluxo) { dbFluxo = dbFluxo.filter(f => f.id !== mat.idFluxo); localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); }
-            dbEst = dbEst.filter(m => m.id !== id); localStorage.setItem(prefix+'est', JSON.stringify(dbEst)); renderEst(); 
+            if (mat && mat.idFluxo) { dbFluxo = dbFluxo.filter(f => f.id !== mat.idFluxo); syncNuvem('fluxo', dbFluxo); }
+            dbEst = dbEst.filter(m => m.id !== id); syncNuvem('est', dbEst); renderEst(); 
         } 
     }
 
@@ -531,7 +562,7 @@
 
         if(id) dbPec[dbPec.findIndex(p => p.id === id)] = peca; else dbPec.push(peca); 
 
-        localStorage.setItem(prefix+'pec', JSON.stringify(dbPec)); 
+        syncNuvem('pec', dbPec); 
         limparPeca(); switchTab('catalogo'); 
     }
 
@@ -550,7 +581,7 @@
     function limparPeca() { 
         document.getElementById('edit-id-peca').value = ""; document.getElementById('cad-nome').value = ""; 
         document.getElementById('listaCores').innerHTML = ''; document.getElementById('ind-peca').style.display = 'none'; 
-        document.getElementById('btn-cancel-peca').style.display = 'none'; document.getElementById('btn-save-peca').innerText = "Salvar no Catálogo (Apenas Receita)"; 
+        document.getElementById('btn-cancel-peca').style.display = 'none'; document.getElementById('btn-save-peca').innerText = "Salvar no Catálogo (Nuvem)"; 
         addCorInput(); calcularPrecoAoVivo();
     }
 
@@ -563,7 +594,7 @@
             return `<tr><td><strong>${p.nome}</strong></td><td>R$ ${cmv.toFixed(2)}</td><td><strong style="color:var(--success)">R$ ${p.venda.toFixed(2)}</strong></td><td><div class="acoes-container"><button class="btn-acao" onclick="criarPedido('${p.id}')" style="color:var(--primary);">Criar Pedido 🛒</button><button class="btn-acao" onclick="editarPeca('${p.id}')" style="color:var(--warning);">Editar</button><button class="btn-acao" onclick="excluirPec('${p.id}')" style="color:red;">X</button></div></td></tr>`; 
         }).join(''); 
     }
-    function excluirPec(id) { if(confirm("Apagar peça do catálogo?")) { dbPec = dbPec.filter(i => i.id !== id); localStorage.setItem(prefix+'pec', JSON.stringify(dbPec)); renderCat(); } }
+    function excluirPec(id) { if(confirm("Apagar peça do catálogo?")) { dbPec = dbPec.filter(i => i.id !== id); syncNuvem('pec', dbPec); renderCat(); } }
     
     function criarPedido(idPeca) {
         const p = dbPec.find(x => x.id === idPeca); const cliente = prompt(`Novo pedido de "${p.nome}".\nQual o nome do cliente/identificador?`, "Cliente/Shopee"); if (!cliente) return;
@@ -580,7 +611,7 @@
                 faturado: false,
                 estoqueDescontado: false
             });
-            localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); alert("Pedido enviado para a Fila de Produção no Kanban!"); switchTab('pedidos');
+            syncNuvem('ped', dbPed); alert("Pedido enviado para a Fila de Produção no Kanban!"); switchTab('pedidos');
         }
     }
 
@@ -627,7 +658,7 @@
                         }
                     });
                 }
-                ped.estoqueDescontado = true; localStorage.setItem(prefix+'est', JSON.stringify(dbEst));
+                ped.estoqueDescontado = true; syncNuvem('est', dbEst);
                 if(faltouEstoque) { alert(`⚠️ Atenção: O material foi descontado do estoque, mas os seguintes itens ficaram com quantidade negativa:${msgFalta}\n\nLembre-se de reabastecer!`); } 
                 else { alert("✅ Material descontado do estoque virtual com sucesso!"); }
             }
@@ -639,17 +670,17 @@
                         if(peca && peca.composicao) { peca.composicao.forEach(comp => { const mat = dbEst.find(m => m.id === comp.idMaterial); if(mat) mat.pesoRestante += (comp.peso * item.qtd); }); }
                     });
                 }
-                ped.estoqueDescontado = false; localStorage.setItem(prefix+'est', JSON.stringify(dbEst));
+                ped.estoqueDescontado = false; syncNuvem('est', dbEst);
                 alert("↩️ Pedido voltou para a fila. Os materiais foram devolvidos ao estoque!");
             }
 
             if(ped.status === 'concluido' && !ped.faturado) { 
                 dbFluxo.push({ id: Date.now().toString(), data: new Date().toLocaleDateString('pt-BR'), item: `Pedido Finalizado: ${ped.pecaNome}`, tipo: 'Venda (Pedido)', valor: ped.valor, categoria: 'entrada' }); 
-                localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); ped.faturado = true; 
+                syncNuvem('fluxo', dbFluxo); ped.faturado = true; 
                 alert(`📦 Pedido Entregue!\nO valor de R$ ${ped.valor.toFixed(2)} foi faturado no seu Caixa.`); 
             } 
 
-            localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); renderPedidos(); 
+            syncNuvem('ped', dbPed); renderPedidos(); 
         } 
     }
 
@@ -663,10 +694,10 @@
                         const peca = dbPec.find(p => p.id === item.pecaId);
                         if(peca && peca.composicao) { peca.composicao.forEach(comp => { const mat = dbEst.find(m => m.id === comp.idMaterial); if(mat) mat.pesoRestante += (comp.peso * item.qtd); }); }
                     });
-                    localStorage.setItem(prefix+'est', JSON.stringify(dbEst)); alert("Materiais não utilizados foram devolvidos ao estoque virtual.");
+                    syncNuvem('est', dbEst); alert("Materiais não utilizados foram devolvidos ao estoque virtual.");
                 }
             }
-            dbPed = dbPed.filter(p => p.id !== id); localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); renderPedidos(); 
+            dbPed = dbPed.filter(p => p.id !== id); syncNuvem('ped', dbPed); renderPedidos(); 
         } 
     }
 
@@ -715,13 +746,13 @@
         const itensParaEstoque = orcItens.map(i => ({ pecaId: i.pecaId, qtd: i.qtd }));
 
         dbPed.push({ id: Date.now().toString(), itens: itensParaEstoque, pecaNome: `Orç: ${descPecas}`, cliente: clienteComPrazo, valor: vals.total, status: 'fila', data: new Date().toLocaleDateString('pt-BR'), faturado: false, estoqueDescontado: false }); 
-        localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); alert("Orçamento transformado em Pedido!"); 
+        syncNuvem('ped', dbPed); alert("Orçamento transformado em Pedido!"); 
         orcItens = []; document.getElementById('orc-cliente').value = ''; document.getElementById('orc-desc').value = '0'; document.getElementById('orc-acre').value = '0'; switchTab('pedidos'); 
     }
 
     // --- FINANCEIRO ---
     function togglePesoInv() { document.getElementById('box-inv-peso').style.display = (document.getElementById('inv-tipo').value === 'Filamento') ? 'block' : 'none'; }
-    function registrarInvestimento() { const nome = document.getElementById('inv-nome').value; const valor = parseFloat(document.getElementById('inv-valor').value); const tipo = document.getElementById('inv-tipo').value; if(!nome || !valor) return alert("Preencha os dados!"); const idFluxo = Date.now().toString(); let nomeDisplay = nome; if(tipo === 'Filamento') { const peso = parseFloat(document.getElementById('inv-peso').value); if(!peso) return alert("Informe o peso!"); nomeDisplay = `Filamento: ${nome} (${peso}g)`; dbEst.push({ id: idFluxo + '_est', nome: nome, pesoInicial: peso, pesoRestante: peso, custoKg: valor / (peso/1000), idFluxo: idFluxo }); localStorage.setItem(prefix+'est', JSON.stringify(dbEst)); } dbFluxo.push({ id: idFluxo, data: new Date().toLocaleDateString('pt-BR'), item: nomeDisplay, tipo: tipo, valor: valor, categoria: 'saida' }); localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); document.getElementById('inv-nome').value = ''; document.getElementById('inv-valor').value = ''; document.getElementById('inv-peso').value = ''; renderFinanceiro(); alert("Gasto registrado!"); }
+    function registrarInvestimento() { const nome = document.getElementById('inv-nome').value; const valor = parseFloat(document.getElementById('inv-valor').value); const tipo = document.getElementById('inv-tipo').value; if(!nome || !valor) return alert("Preencha os dados!"); const idFluxo = Date.now().toString(); let nomeDisplay = nome; if(tipo === 'Filamento') { const peso = parseFloat(document.getElementById('inv-peso').value); if(!peso) return alert("Informe o peso!"); nomeDisplay = `Filamento: ${nome} (${peso}g)`; dbEst.push({ id: idFluxo + '_est', nome: nome, pesoInicial: peso, pesoRestante: peso, custoKg: valor / (peso/1000), idFluxo: idFluxo }); syncNuvem('est', dbEst); } dbFluxo.push({ id: idFluxo, data: new Date().toLocaleDateString('pt-BR'), item: nomeDisplay, tipo: tipo, valor: valor, categoria: 'saida' }); syncNuvem('fluxo', dbFluxo); document.getElementById('inv-nome').value = ''; document.getElementById('inv-valor').value = ''; document.getElementById('inv-peso').value = ''; renderFinanceiro(); alert("Gasto registrado!"); }
     
     function renderFinanceiro() { 
         let investido = 0; let retorno = 0; 
@@ -735,11 +766,11 @@
         document.getElementById('fin-investido').innerText = `R$ ${investido.toFixed(2)}`; document.getElementById('fin-retorno').innerText = `R$ ${retorno.toFixed(2)}`; const saldo = retorno - investido; document.getElementById('fin-saldo').innerText = `R$ ${saldo.toFixed(2)}`; document.getElementById('fin-saldo').style.color = saldo >= 0 ? 'var(--success)' : 'var(--danger)'; 
     }
     
-    function excluirFluxo(id) { dbFluxo = dbFluxo.filter(f => f.id !== id); localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); renderFinanceiro(); }
+    function excluirFluxo(id) { dbFluxo = dbFluxo.filter(f => f.id !== id); syncNuvem('fluxo', dbFluxo); renderFinanceiro(); }
     
     function salvarConfig() { 
         dbCfg = { vendedor: document.getElementById('cfg-vendedor').value || 'Atendimento', prazoPadrao: parseInt(document.getElementById('cfg-prazo').value) || 5, taxaVar: parseFloat(document.getElementById('cfg-taxa').value) || 0, taxaFixa: parseFloat(document.getElementById('cfg-fixo').value) || 0, custoEmb: parseFloat(document.getElementById('cfg-emb').value) || 0 }; 
-        localStorage.setItem(prefix+'cfg', JSON.stringify(dbCfg)); alert("Configurações Salvas!"); 
+        syncNuvem('cfg', dbCfg); alert("Configurações Salvas na Nuvem!"); 
         if(document.getElementById('cadastro').classList.contains('active')) calcularPrecoAoVivo();
     }
 </script>
