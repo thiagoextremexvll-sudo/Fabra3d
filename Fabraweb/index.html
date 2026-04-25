@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FABRA 3D - Gestão de Produção</title>
+    <style>
+        :root {
+            --bg-body: #050505;     
+            --bg-card: #111318;     
+            --primary: #00e5ff;     
+            --success: #00e676;     
+            --warning: #ffd600;     
+            --danger: #ff5252;      
+            --info: #00bcd4;        
+            --text-main: #ffffff;   
+            --text-dim: #a0aab2;    
+            --border: #262a33;      
+        }
+
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); color: var(--text-main); margin: 0; padding: 20px; -webkit-font-smoothing: antialiased; }
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        .brand-header { text-align: center; margin-bottom: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .brand-title { color: var(--text-main); margin: 0; font-size: 2.8rem; letter-spacing: 2px; font-weight: 900; }
+        .brand-title span { color: var(--primary); }
+        .brand-subtitle { color: var(--primary); font-size: 0.85rem; letter-spacing: 3px; text-transform: uppercase; font-weight: bold; margin-top: 5px; }
+
+        /* Navegação Otimizada para Toque */
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); overflow-x: auto; padding-bottom: 5px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn { background: none; border: none; color: var(--text-dim); padding: 12px 16px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: 0.3s; white-space: nowrap; }
+        .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); text-shadow: 0 0 10px rgba(0, 229, 255, 0.3); }
+        .tab-btn:hover { color: var(--text-main); }
+
+        .view { display: none; animation: fadeIn 0.3s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--bg-card); padding: 25px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        
+        .section-title { color: var(--primary); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin: 25px 0 15px 0; display: flex; align-items: center; gap: 8px; }
+        .section-title:first-child { margin-top: 0; }
+
+        .input-group { margin-bottom: 15px; position: relative; }
+        label { display: block; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-dim); }
+        input, select, textarea { width: 100%; padding: 12px; background: #0a0c12; border: 1px solid var(--border); border-radius: 6px; color: white; box-sizing: border-box; font-size: 1rem; transition: 0.3s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 8px rgba(0, 229, 255, 0.2); }
+        .unit { position: absolute; right: 12px; top: 38px; color: var(--text-dim); font-size: 0.85rem; pointer-events: none; }
+
+        button { cursor: pointer; border-radius: 6px; border: none; font-weight: bold; transition: 0.2s; }
+        .btn-main { background: var(--primary); color: #000; padding: 15px; width: 100%; font-size: 1rem; margin-top: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-main:hover { filter: brightness(1.2); box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); }
+        .btn-add { background: transparent; border: 1px dashed var(--text-dim); color: var(--text-main); padding: 10px; width: 100%; margin: 10px 0; }
+        .btn-add:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-cancel { background: var(--danger); color: white; padding: 10px; width: 100%; margin-top: 10px; display: none; }
+        .btn-reset { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 15px; width: 100%; font-size: 0.9rem; text-transform: uppercase; }
+        .btn-reset:hover { background: rgba(255, 82, 82, 0.1); }
+        .btn-sell { background: var(--info); color: #000; padding: 5px 10px; font-size: 0.75rem; border-radius: 4px; }
+        .btn-whats { background: #25D366; color: white; padding: 15px; width: 100%; font-size: 1rem; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+        /* Tabelas Deslizantes */
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 6px; }
+        table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--primary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .dash-item { background: var(--bg-card); padding: 20px; border-radius: 8px; border-top: 3px solid var(--primary); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .dash-item.entrada { border-top-color: var(--success); }
+        .dash-item.saida { border-top-color: var(--danger); }
+        .dash-item h3 { margin: 0; font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase; }
+        .dash-item .valor { font-size: 1.6rem; font-weight: bold; margin-top: 8px; color: var(--text-main); }
+
+        .badge-cat { padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; }
+        .cat-venda { background: rgba(0, 230, 118, 0.15); color: var(--success); }
+        .cat-invest { background: rgba(255, 82, 82, 0.15); color: var(--danger); }
+        .cat-sync { background: rgba(0, 229, 255, 0.15); color: var(--primary); margin-left: 5px; }
+        
+        .color-row { display: grid; grid-template-columns: 2fr 1fr 40px; gap: 10px; margin-bottom: 10px; align-items: end; }
+        .mode-indicator { background: var(--warning); color: #000; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; margin-left: 10px; display: none; }
+        .prog-bg { width: 100%; background: #050505; border-radius: 4px; height: 6px; margin-top: 8px; overflow: hidden; border: 1px solid var(--border); }
+        .prog-fill { height: 100%; transition: width 0.3s ease; }
+
+        .resumo-precificacao { background: #0a0c12; padding: 20px; border-radius: 8px; border: 1px solid var(--primary); margin-top: 20px; box-shadow: inset 0 0 20px rgba(0, 229, 255, 0.05); }
+        .math-row { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--text-dim); padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .math-row strong { color: var(--text-main); }
+        .math-highlight { color: var(--success); font-weight: bold; }
+        .math-warning { color: var(--danger); }
+        .acoes-container { display: flex; gap: 10px; align-items: center; }
+        .btn-acao { background: none; border: none; font-weight: bold; cursor: pointer; padding: 5px; transition: 0.2s; }
+        .btn-acao:hover { transform: scale(1.1); }
+
+        /* Kanban Otimizado */
+        .kanban-board { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px; min-height: 400px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+        .kanban-col { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; min-width: 280px; flex: 0 0 auto; display: flex; flex-direction: column; scroll-snap-align: start; }
+        .kanban-header { padding: 12px; font-weight: bold; text-align: center; border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; color: var(--text-main); }
+        .k-fila { border-top: 3px solid #9e9e9e; }
+        .k-imp { border-top: 3px solid var(--warning); }
+        .k-acab { border-top: 3px solid var(--primary); }
+        .k-conc { border-top: 3px solid var(--success); }
+        .kanban-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .k-card { background: #0a0c12; border: 1px solid var(--border); padding: 12px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.3); border-left: 3px solid var(--primary); }
+        .k-card h4 { margin: 0 0 5px 0; color: var(--text-main); font-size: 0.95rem; }
+        .k-card p { margin: 2px 0; font-size: 0.8rem; color: var(--text-dim); }
+        .k-actions { display: flex; justify-content: space-between; margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 8px; }
+        .btn-k { background: #1a1e24; border: 1px solid var(--border); color: var(--text-main); padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; transition: 0.2s; }
+        .btn-k:hover:not(:disabled) { background: var(--primary); color: #000; border-color: var(--primary); }
+        .btn-k:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* Orçamentos */
+        .orc-item-row { display: grid; grid-template-columns: 3fr 1fr 1fr 40px; gap: 10px; margin-bottom: 10px; align-items: center; background: #0a0c12; padding: 10px; border-radius: 6px; border: 1px solid var(--border); border-left: 3px solid var(--primary); }
+        .orc-total-box { background: var(--bg-card); padding: 20px; border-radius: 8px; border: 1px solid var(--success); text-align: right; margin-top: 20px; box-shadow: 0 0 15px rgba(0, 230, 118, 0.1); }
+        .orc-total-box h2 { margin: 0; color: var(--success); font-size: 2rem; }
+
+        /* =========================================
+           REGRAS RESPONSIVAS PARA SMARTPHONES 
+           ========================================= */
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .card { padding: 15px; }
+            .brand-title { font-size: 2.2rem; }
+            .brand-header { margin-bottom: 20px; }
+            
+            /* Inputs Lado a Lado viram Coluna Única */
+            .grid-mobile-stack { grid-template-columns: 1fr !important; }
+            
+            /* Ajuste dos botões de ação e desconto do orçamento */
+            .flex-mobile-stack { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+            
+            /* Ajuste da cor no Cadastro */
+            .color-row { grid-template-columns: 1fr 80px 40px; }
+            
+            /* Redesenho da linha do item do Orçamento para celular */
+            .orc-item-row { display: flex; flex-direction: column; align-items: flex-start; padding: 15px; position: relative; }
+            .orc-item-row button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); padding: 15px; }
+            
+            /* O Kanban no mobile ocupa 85% da tela para mostrar que tem mais do lado */
+            .kanban-col { min-width: 85vw; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="brand-header">
+        <h1 class="brand-title">FABRA <span>3D</span></h1>
+        <h2 class="brand-subtitle">Gestão de Produção</h2>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="btn-t-home" onclick="switchTab('home')">🏠 Home</button>
+        <button class="tab-btn" id="btn-t-estoque" onclick="switchTab('estoque')">📦 Estoque</button>
+        <button class="tab-btn" id="btn-t-cadastro" onclick="switchTab('cadastro')">🛠️ Cadastrar Peça</button>
+        <button class="tab-btn" id="btn-t-catalogo" onclick="switchTab('catalogo')">📋 Catálogo</button>
+        <button class="tab-btn" id="btn-t-pedidos" onclick="switchTab('pedidos')">🛒 Pedidos (Kanban)</button>
+        <button class="tab-btn" id="btn-t-orcamento" onclick="switchTab('orcamento')">📄 Orçamentos</button>
+        <button class="tab-btn" id="btn-t-financeiro" onclick="switchTab('financeiro')">💸 Caixa</button>
+        <button class="tab-btn" id="btn-t-config" onclick="switchTab('config')">⚙️ Configurações</button>
+    </div>
+
+    <div id="home" class="view active">
+        <div class="dash-grid">
+            <div class="dash-item entrada"><h3>Faturamento Bruto</h3><div class="valor" id="home-faturamento">R$ 0,00</div></div>
+            <div class="dash-item saida"><h3>Custos e Investimentos</h3><div class="valor" id="home-custos">R$ 0,00</div></div>
+            <div class="dash-item"><h3>Saldo Operacional</h3><div class="valor" id="home-saldo">R$ 0,00</div></div>
+        </div>
+        <div class="grid grid-mobile-stack">
+            <div class="card"><h2>⚠️ Alertas de Estoque</h2><div id="home-alertas"></div></div>
+            <div class="card"><h2>🏆 Top Sellers</h2><div id="home-top"></div></div>
+        </div>
+    </div>
+
+    <div id="estoque" class="view">
+        <div class="card">
+            <h2 id="tit-est">Novo Material <span id="ind-est" class="mode-indicator">EDIÇÃO</span></h2>
+            <input type="hidden" id="edit-id-est">
+            <div class="grid grid-mobile-stack">
+                <div class="input-group"><label>Material / Cor</label><input type="text" id="est-nome" placeholder="Ex: PLA Preto"></div>
+                <div class="input-group"><label>Peso Inicial</label><input type="number" id="est-peso" placeholder="Ex: 1000"><span class="unit">g</span></div>
+                <div class="input-group"><label>Custo do Rolo Total</label><input type="number" id="est-custo" placeholder="Ex: 120"><span class="unit">R$</span></div>
+                <div class="input-group" id="box-auto-invest" style="grid-column: 1 / -1; margin-top: -5px;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--primary); font-weight: bold; background: rgba(0, 229, 255, 0.05); padding: 10px; border-radius: 6px; border: 1px dashed var(--primary);">
+                        <input type="checkbox" id="est-auto-gasto" checked style="width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer;">
+                        Registrar valor do rolo na aba de Caixa automaticamente
+                    </label>
+                </div>
+            </div>
+            <button class="btn-main" id="btn-save-est" onclick="salvarEstoque()">Salvar Material</button>
+            <button class="btn-cancel" id="btn-cancel-est" onclick="limparEstoque()">Cancelar Edição</button>
+        </div>
+        <div class="card">
+            <div class="table-responsive">
+                <table id="tableEstoque"><thead><tr><th>Material</th><th>Uso (Atual / Comprado)</th><th>Custo (kg)</th><th>Ações</th></tr></thead><tbody id="bodyEstoque"></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <div id="cadastro" class="view">
+        <div class="card">
+            <h2 id="tit-peca" style="margin-top: 0;">Registro e Precificação <span id="ind-peca" class="mode-indicator">EDIÇÃO</span></h2>
+            <input type="hidden" id="edit-id-peca">
+            
+            <div class="section-title">📦 Identificação e Materiais</div>
+            <div class="grid grid-mobile-stack">
+                <div class="input-group"><label>Nome do Produto</label><input type="text" id="cad-nome" oninput="calcularPrecoAoVivo()"></div>
+                <div><label>Materiais Utilizados (Estoque)</label><div id="listaCores"></div><button class="btn-add" onclick="addCorInput()">+ Adicionar Material</button></div>
+            </div>
+
+            <div class="section-title">⚡ Energia e Tempo de Máquina</div>
+            <div class="grid grid-mobile-stack">
+                <div class="input-group"><label>Consumo da Impressora</label><input type="number" id="cad-watts" value="150" oninput="calcularPrecoAoVivo()"><span class="unit">watts</span></div>
+                <div class="input-group"><label>Tempo de Impressão</label><input type="number" id="cad-tempo-maq" step="0.1" value="5" oninput="calcularPrecoAoVivo()"><span class="unit">horas</span></div>
+                <div class="input-group"><label>Valor do kWh (Sua região)</label><input type="number" id="cad-kwh" step="0.01" value="0.80" oninput="calcularPrecoAoVivo()"><span class="unit">R$</span></div>
+            </div>
+
+            <div class="section-title">🧑‍🔧 Custo Humano e Lucro</div>
+            <div class="grid grid-mobile-stack">
+                <div class="input-group"><label>Mão de Obra</label><input type="number" id="cad-valor-hora" value="25.00" oninput="calcularPrecoAoVivo()"><span class="unit">R$/hora</span></div>
+                <div class="input-group"><label>Tempo de Ação Humana (Fatiamento/Limpeza)</label><input type="number" id="cad-tempo-humano" step="0.1" value="0.5" oninput="calcularPrecoAoVivo()"><span class="unit">horas</span></div>
+                <div class="input-group"><label>Margem de Lucro Desejada</label><input type="number" id="cad-margem" value="30" oninput="calcularPrecoAoVivo()"><span class="unit">%</span></div>
+            </div>
+
+            <div class="resumo-precificacao" id="painel-calculo">
+                <h3 style="margin-top:0; color:var(--primary); text-align:center;">Cálculo de Preço (Reverso)</h3>
+                <div class="math-breakdown">
+                    <div class="math-row"><span>Custo de Material (Filamento)</span><strong id="live-mat">R$ 0,00</strong></div>
+                    <div class="math-row"><span>Custo de Energia</span><strong id="live-ene">R$ 0,00</strong></div>
+                    <div class="math-row"><span>Custo de Mão de Obra</span><strong id="live-mob">R$ 0,00</strong></div>
+                    <div class="math-row"><span>Custo de Embalagem (Fixo)</span><strong id="live-emb">R$ 0,00</strong></div>
+                    <div class="math-row" style="border-bottom: 2px solid rgba(255,255,255,0.2); padding-bottom: 8px; margin-top: 10px;">
+                        <span style="color:var(--text-main)">[A] CUSTO BASE TOTAL (CMV)</span><strong id="live-cmv" style="color:var(--text-main)">R$ 0,00</strong>
+                    </div>
+                    <div class="math-row" style="margin-top: 8px;"><span>[B] Lucro Líquido Desejado</span><strong class="math-highlight" id="live-lucro">+ R$ 0,00</strong></div>
+                    <div class="math-row" style="margin-top: 15px;"><span>Taxas da Plataforma (Marketplace)</span><strong class="math-warning" id="live-taxas">- R$ 0,00</strong></div>
+                    <div class="math-row" style="margin-top: 15px; font-size: 1.2rem;"><span><strong>PREÇO DE VENDA SUGERIDO</strong></span><strong style="color:var(--primary); font-size: 1.6rem;" id="live-total">R$ 0,00</strong></div>
+                </div>
+            </div>
+
+            <button class="btn-main" id="btn-save-peca" onclick="salvarPeca()">Salvar no Catálogo (Apenas Receita)</button>
+            <button class="btn-cancel" id="btn-cancel-peca" onclick="limparPeca()">Cancelar Edição</button>
+        </div>
+    </div>
+
+    <div id="catalogo" class="view">
+        <div class="card">
+            <div class="table-responsive">
+                <table><thead><tr><th>Produto</th><th>Custo Base</th><th>Venda Atual</th><th>Ações</th></tr></thead><tbody id="bodyCatalogo"></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <div id="pedidos" class="view">
+        <div class="kanban-board">
+            <div class="kanban-col k-fila"><div class="kanban-header">📋 Fila de Espera (<span id="kb-count-fila">0</span>)</div><div class="kanban-body" id="kb-col-fila"></div></div>
+            <div class="kanban-col k-imp"><div class="kanban-header">🖨️ Imprimindo (<span id="kb-count-imp">0</span>)</div><div class="kanban-body" id="kb-col-imp"></div></div>
+            <div class="kanban-col k-acab"><div class="kanban-header">🛠️ Acabamento (<span id="kb-count-acab">0</span>)</div><div class="kanban-body" id="kb-col-acab"></div></div>
+            <div class="kanban-col k-conc"><div class="kanban-header">✅ Concluído / Enviado (<span id="kb-count-conc">0</span>)</div><div class="kanban-body" id="kb-col-conc"></div></div>
+        </div>
+    </div>
+
+    <div id="orcamento" class="view">
+        <div class="grid grid-mobile-stack">
+            <div class="card">
+                <h2>Dados do Cliente</h2>
+                <div class="grid grid-mobile-stack" style="gap: 10px;">
+                    <div class="input-group"><label>Nome do Cliente</label><input type="text" id="orc-cliente" placeholder="Ex: João da Silva"></div>
+                    <div class="input-group"><label>Prazo (Dias)</label><input type="number" id="orc-prazo" oninput="atualizarDataEstimada()"></div>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--primary); font-weight: bold; margin-top: -10px; margin-bottom: 15px;" id="orc-data-estimada">Entrega estimada: --/--/----</p>
+                <div class="input-group"><label>Observações (Opcional)</label><textarea id="orc-obs" rows="2" placeholder="Ex: Pintura dourada"></textarea></div>
+            </div>
+            <div class="card">
+                <h2>Adicionar Itens</h2>
+                <div class="input-group"><label>Selecione a Peça</label><select id="orc-sel-peca"></select></div>
+                <div class="grid grid-mobile-stack" style="gap: 10px;">
+                    <div class="input-group"><label>Quantidade</label><input type="number" id="orc-qtd" value="1" min="1"></div>
+                    <div class="input-group"><label>Valor Unit. (R$)</label><input type="number" id="orc-valor" placeholder="Sugerido"></div>
+                </div>
+                <button class="btn-add" onclick="addOrcItem()">+ Inserir no Orçamento</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Resumo do Pedido</h2>
+            <div id="orc-lista-itens"><p style="color:var(--text-dim); text-align:center; padding:20px;">Nenhum item adicionado ainda.</p></div>
+            <div class="flex-mobile-stack" style="display: flex; gap: 20px; margin-top: 20px; align-items: flex-end;">
+                <div class="input-group" style="flex: 1; margin: 0;"><label>Desconto (R$)</label><input type="number" id="orc-desc" value="0" oninput="calcOrcTotal()"></div>
+                <div class="input-group" style="flex: 1; margin: 0;"><label>Acréscimo/Frete (R$)</label><input type="number" id="orc-acre" value="0" oninput="calcOrcTotal()"></div>
+            </div>
+            <div class="orc-total-box">
+                <p style="margin:0; color:var(--text-dim)">Total Final</p>
+                <h2 id="orc-total-display">R$ 0,00</h2>
+            </div>
+            <button class="btn-whats" onclick="gerarWhatsApp()">Copiar Orçamento para WhatsApp</button>
+            <button class="btn-main" onclick="converterOrcamentoEmPedido()">Transformar em Pedido (Kanban)</button>
+        </div>
+    </div>
+
+    <div id="financeiro" class="view">
+        <div class="dash-grid">
+            <div class="dash-item saida"><h3>Total Investido (Saída)</h3><div class="valor" id="fin-investido">R$ 0,00</div></div>
+            <div class="dash-item entrada"><h3>Retorno Total (Entrada)</h3><div class="valor" id="fin-retorno">R$ 0,00</div></div>
+            <div class="dash-item" id="saldo-box"><h3>Saldo Atual</h3><div class="valor" id="fin-saldo">R$ 0,00</div></div>
+        </div>
+        <div class="card">
+            <h2>Registrar Gasto / Compra Manual</h2>
+            <div class="grid grid-mobile-stack">
+                <div class="input-group"><label>Item</label><input type="text" id="inv-nome" placeholder="Ex: Lixas, Manutenção"></div>
+                <div class="input-group"><label>Tipo</label><select id="inv-tipo" onchange="togglePesoInv()"><option value="Equipamento">Equipamento</option><option value="Filamento">Filamento (Sincroniza c/ Estoque)</option><option value="Insumos">Insumos Diversos</option><option value="Manutenção">Manutenção</option></select></div>
+                <div class="input-group"><label>Valor</label><input type="number" id="inv-valor"><span class="unit">R$</span></div>
+                <div class="input-group" id="box-inv-peso" style="display:none;"><label>Peso do Rolo</label><input type="number" id="inv-peso" placeholder="Ex: 1000"><span class="unit">g</span></div>
+            </div>
+            <button class="btn-main" onclick="registrarInvestimento()">Registrar Saída</button>
+        </div>
+        <div class="card">
+            <h2>Fluxo de Caixa</h2>
+            <div class="table-responsive">
+                <table><thead><tr><th>Data</th><th>Item</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody id="bodyFluxo"></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <div id="config" class="view">
+        <div class="card">
+            <h2>Configurações da FABRA 3D</h2>
+            <div class="grid grid-mobile-stack">
+                <div class="input-group"><label>Vendedor (Assinatura)</label><input type="text" id="cfg-vendedor" placeholder="Ex: Thiago"></div>
+                <div class="input-group"><label>Prazo Padrão (Dias)</label><input type="number" id="cfg-prazo" value="5"></div>
+                <div class="input-group"><label>Taxa Plataforma (%)</label><input type="number" id="cfg-taxa" value="14"></div>
+                <div class="input-group"><label>Taxa Fixa Venda (R$)</label><input type="number" id="cfg-fixo" value="2.00"></div>
+                <div class="input-group"><label>Custo Embalagem (R$)</label><input type="number" id="cfg-emb" value="4.00"></div>
+            </div>
+            <button class="btn-main" onclick="salvarConfig()">Salvar Configurações</button>
+        </div>
+        <div class="card">
+            <button class="btn-reset" onclick="zerarSistema()">⚠️ ZERAR SISTEMA INTEIRO</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE FABRA 3D FINAL ---
+    const prefix = 'fabra_erp_final_'; 
+    let dbEst = JSON.parse(localStorage.getItem(prefix+'est')) || [];
+    let dbPec = JSON.parse(localStorage.getItem(prefix+'pec')) || [];
+    let dbPed = JSON.parse(localStorage.getItem(prefix+'ped')) || []; 
+    let dbFluxo = JSON.parse(localStorage.getItem(prefix+'fluxo')) || [];
+    let dbCfg = JSON.parse(localStorage.getItem(prefix+'cfg')) || { vendedor: 'Thiago Aragão', prazoPadrao: 5, taxaVar: 14, taxaFixa: 2.00, custoEmb: 4.00 };
+    
+    let orcItens = [];
+
+    window.onload = function() { 
+        togglePesoInv(); switchTab('home'); 
+    };
+
+    function zerarSistema() {
+        if(confirm("⚠️ TEM CERTEZA ABSOLUTA?\n\nIsso vai apagar todo o seu estoque, catálogo, fluxo de caixa e pedidos deste dispositivo. Ação irreversível.")) {
+            Object.keys(localStorage).forEach(key => { if(key.startsWith(prefix)) localStorage.removeItem(key); });
+            alert("Sistema zerado com sucesso."); window.location.reload();
+        }
+    }
+
+    function switchTab(id) {
+        document.querySelectorAll('.view, .tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        const btn = document.getElementById('btn-t-'+id);
+        if(btn) btn.classList.add('active');
+        
+        if(id === 'home') renderHome();
+        if(id === 'estoque') renderEst();
+        if(id === 'cadastro' && !document.getElementById('edit-id-peca').value) { document.getElementById('listaCores').innerHTML = ''; addCorInput(); calcularPrecoAoVivo(); }
+        if(id === 'catalogo') renderCat();
+        if(id === 'pedidos') renderPedidos();
+        if(id === 'orcamento') prepararOrcamento();
+        if(id === 'financeiro') renderFinanceiro();
+        if(id === 'config') { 
+            document.getElementById('cfg-vendedor').value = dbCfg.vendedor || ''; document.getElementById('cfg-prazo').value = dbCfg.prazoPadrao || 5; 
+            document.getElementById('cfg-taxa').value = dbCfg.taxaVar; document.getElementById('cfg-fixo').value = dbCfg.taxaFixa; document.getElementById('cfg-emb').value = dbCfg.custoEmb; 
+        }
+    }
+
+    // --- HOME ---
+    function renderHome() {
+        let entradas = 0; let saidas = 0;
+        dbFluxo.forEach(f => { if(f.categoria === 'entrada') entradas += f.valor; else saidas += f.valor; });
+        document.getElementById('home-faturamento').innerText = `R$ ${entradas.toFixed(2)}`;
+        document.getElementById('home-custos').innerText = `R$ ${saidas.toFixed(2)}`;
+        const saldo = entradas - saidas;
+        document.getElementById('home-saldo').innerText = `R$ ${saldo.toFixed(2)}`;
+        document.getElementById('home-saldo').style.color = saldo >= 0 ? 'var(--success)' : 'var(--danger)';
+
+        const alertas = dbEst.filter(m => { const inicial = m.pesoInicial || m.pesoRestante; return (m.pesoRestante / inicial) <= 0.2 || m.pesoRestante < 0; });
+        const divAlertas = document.getElementById('home-alertas');
+        if(alertas.length === 0) { divAlertas.innerHTML = '<p style="color:var(--success)">✅ Estoque em nível seguro.</p>'; } 
+        else { divAlertas.innerHTML = alertas.map(m => `<div style="background: rgba(255, 82, 82, 0.1); border-left: 4px solid var(--danger); padding: 12px; margin-bottom: 10px; border-radius: 4px;"><strong style="color:var(--text-main)">${m.nome}</strong><br><span style="color:var(--danger); font-size: 0.85rem; font-weight: bold;">Restam apenas ${m.pesoRestante.toFixed(1)}g!</span></div>`).join(''); }
+
+        let contagemVendas = {};
+        dbFluxo.filter(f => f.tipo === 'Venda (Pedido)' || f.tipo === 'Venda de Produto').forEach(f => {
+            const nomePeca = f.item.replace('Pedido Finalizado: ', '').replace('Venda: ', '');
+            if(!contagemVendas[nomePeca]) contagemVendas[nomePeca] = { qtd: 0, receita: 0 };
+            contagemVendas[nomePeca].qtd += 1; contagemVendas[nomePeca].receita += f.valor;
+        });
+        const topSellers = Object.keys(contagemVendas).map(nome => ({ nome: nome, qtd: contagemVendas[nome].qtd, receita: contagemVendas[nome].receita })).sort((a, b) => b.qtd - a.qtd).slice(0, 5);
+        const divTop = document.getElementById('home-top');
+        if(topSellers.length === 0) { divTop.innerHTML = '<p style="color:var(--text-dim)">Nenhuma venda faturada.</p>'; } 
+        else { divTop.innerHTML = '<div class="table-responsive"><table style="width:100%; border-collapse:collapse;">' + topSellers.map((t, index) => `<tr style="border-bottom: 1px solid rgba(255,255,255,0.05)"><td style="padding: 12px 0; color:var(--text-main)"><strong>#${index + 1} ${t.nome}</strong></td><td style="text-align:right; color:var(--text-dim)">${t.qtd} unid.</td><td style="text-align:right; color:var(--success); font-weight:bold;">R$ ${t.receita.toFixed(2)}</td></tr>`).join('') + '</table></div>'; }
+    }
+
+    // --- ESTOQUE ---
+    function salvarEstoque() {
+        const id = document.getElementById('edit-id-est').value;
+        const nome = document.getElementById('est-nome').value;
+        const peso = parseFloat(document.getElementById('est-peso').value);
+        const custo = parseFloat(document.getElementById('est-custo').value);
+        if(!nome || !peso || !custo) return alert("Preencha todos os campos.");
+
+        const mAntigo = id ? dbEst.find(m => m.id === id) : null;
+        const mat = { id: id || Date.now().toString(), nome: nome, pesoInicial: mAntigo ? mAntigo.pesoInicial : peso, pesoRestante: mAntigo ? mAntigo.pesoRestante : peso, custoKg: custo / (peso/1000), idFluxo: mAntigo ? mAntigo.idFluxo : null };
+        
+        if(id) {
+            dbEst[dbEst.findIndex(m => m.id === id)] = mat;
+            if (mat.idFluxo) {
+                const idxF = dbFluxo.findIndex(f => f.id === mat.idFluxo);
+                if (idxF !== -1) {
+                    dbFluxo[idxF].valor = custo;
+                    dbFluxo[idxF].item = `Filamento: ${nome} (${peso}g)`;
+                    localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo));
+                }
+            }
+        } else {
+            const autoGasto = document.getElementById('est-auto-gasto');
+            if (autoGasto && autoGasto.checked) {
+                mat.idFluxo = Date.now().toString() + '1'; 
+                dbFluxo.push({ id: mat.idFluxo, data: new Date().toLocaleDateString('pt-BR'), item: `Filamento: ${nome} (${peso}g)`, tipo: 'Filamento', valor: custo, categoria: 'saida' });
+                localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo));
+            }
+            dbEst.push(mat);
+        }
+
+        localStorage.setItem(prefix+'est', JSON.stringify(dbEst));
+        limparEstoque(); renderEst(); alert("Material Salvo!");
+    }
+
+    function editarEst(id) {
+        const m = dbEst.find(i => i.id === id);
+        document.getElementById('edit-id-est').value = m.id; document.getElementById('est-nome').value = m.nome;
+        document.getElementById('est-peso').value = m.pesoInicial; 
+        document.getElementById('est-custo').value = (m.custoKg * (m.pesoInicial/1000)).toFixed(2);
+        document.getElementById('box-auto-invest').style.display = 'none'; document.getElementById('ind-est').style.display = 'inline'; 
+        document.getElementById('btn-cancel-est').style.display = 'block'; document.getElementById('btn-save-est').innerText = "Atualizar Material";
+    }
+
+    function limparEstoque() {
+        document.getElementById('edit-id-est').value = ""; document.getElementById('est-nome').value = "";
+        document.getElementById('est-peso').value = ""; document.getElementById('est-custo').value = "";
+        document.getElementById('box-auto-invest').style.display = 'block'; document.getElementById('est-auto-gasto').checked = true; 
+        document.getElementById('ind-est').style.display = 'none'; document.getElementById('btn-cancel-est').style.display = 'none'; 
+        document.getElementById('btn-save-est').innerText = "Salvar Material";
+    }
+
+    function renderEst() {
+        document.getElementById('bodyEstoque').innerHTML = dbEst.map(m => {
+            const inicial = m.pesoInicial || m.pesoRestante; 
+            const porcentagem = Math.max(0, Math.min(100, (m.pesoRestante / inicial) * 100));
+            const corBarra = porcentagem <= 20 ? 'var(--danger)' : 'var(--primary)';
+            return `<tr><td><strong>${m.nome}</strong></td><td>${m.pesoRestante.toFixed(1)}g <span style="color:var(--text-dim); font-size:0.8rem">/ ${inicial}g</span><div class="prog-bg"><div class="prog-fill" style="width:${porcentagem}%; background:${corBarra}"></div></div></td><td>R$ ${m.custoKg.toFixed(2)}</td><td><div class="acoes-container"><button class="btn-acao" onclick="editarEst('${m.id}')" style="color:var(--warning)">Editar</button><button class="btn-acao" onclick="excluirEst('${m.id}')" style="color:red">X</button></div></td></tr>`;
+        }).join('');
+    }
+
+    function excluirEst(id) { 
+        if(confirm("Apagar material? Se estiver sincronizado no Caixa, também será removido de lá.")) { 
+            const mat = dbEst.find(m => m.id === id);
+            if (mat && mat.idFluxo) { dbFluxo = dbFluxo.filter(f => f.id !== mat.idFluxo); localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); }
+            dbEst = dbEst.filter(m => m.id !== id); localStorage.setItem(prefix+'est', JSON.stringify(dbEst)); renderEst(); 
+        } 
+    }
+
+    // --- CADASTRO DE PEÇAS ---
+    function addCorInput(idMat = "", peso = "") {
+        const div = document.createElement('div'); div.className = 'color-row';
+        const opts = dbEst.map(m => `<option value="${m.id}" ${m.id === idMat ? 'selected' : ''}>${m.nome}</option>`).join('');
+        div.innerHTML = `<select class="c-sel" onchange="calcularPrecoAoVivo()"><option value="">Material...</option>${opts}</select><input type="number" class="c-peso" value="${peso}" placeholder="g" oninput="calcularPrecoAoVivo()"><button onclick="this.parentElement.remove(); calcularPrecoAoVivo();" style="color:red; background:none; border:none;">X</button>`;
+        document.getElementById('listaCores').appendChild(div);
+    }
+
+    function calcularPrecoAoVivo() {
+        const watts = parseFloat(document.getElementById('cad-watts').value) || 0;
+        const tempoMaq = parseFloat(document.getElementById('cad-tempo-maq').value) || 0;
+        const kwh = parseFloat(document.getElementById('cad-kwh').value) || 0;
+        const valorHora = parseFloat(document.getElementById('cad-valor-hora').value) || 0;
+        const tempoHumano = parseFloat(document.getElementById('cad-tempo-humano').value) || 0;
+        const margem = (parseFloat(document.getElementById('cad-margem').value) || 0) / 100;
+
+        const taxaVar = dbCfg.taxaVar / 100; const taxaFixa = dbCfg.taxaFixa; const custoEmb = dbCfg.custoEmb;
+
+        let custoMat = 0;
+        Array.from(document.querySelectorAll('.c-sel')).forEach((sel, index) => {
+            const peso = parseFloat(document.querySelectorAll('.c-peso')[index].value) || 0;
+            const mat = dbEst.find(m => m.id === sel.value);
+            if (mat) custoMat += (peso / 1000) * mat.custoKg;
+        });
+
+        const custoEne = (watts / 1000) * kwh * tempoMaq;
+        const custoMob = valorHora * tempoHumano;
+        const cmv = custoMat + custoEne + custoMob + custoEmb;
+        const lucroDesejado = cmv * margem;
+        const precoSugerido = (cmv + lucroDesejado + taxaFixa) / (1 - taxaVar);
+        const totalTaxas = taxaFixa + (precoSugerido * taxaVar);
+
+        document.getElementById('live-mat').innerText = `R$ ${custoMat.toFixed(2)}`; document.getElementById('live-ene').innerText = `R$ ${custoEne.toFixed(2)}`;
+        document.getElementById('live-mob').innerText = `R$ ${custoMob.toFixed(2)}`; document.getElementById('live-emb').innerText = `R$ ${custoEmb.toFixed(2)}`;
+        document.getElementById('live-cmv').innerText = `R$ ${cmv.toFixed(2)}`; document.getElementById('live-lucro').innerText = `+ R$ ${lucroDesejado.toFixed(2)}`;
+        document.getElementById('live-taxas').innerText = `- R$ ${totalTaxas.toFixed(2)}`; document.getElementById('live-total').innerText = `R$ ${precoSugerido.toFixed(2)}`;
+
+        return precoSugerido;
+    }
+
+    function salvarPeca() {
+        const id = document.getElementById('edit-id-peca').value;
+        const comps = Array.from(document.querySelectorAll('.c-sel')).map((s, i) => ({ idMaterial: s.value, peso: parseFloat(document.querySelectorAll('.c-peso')[i].value) || 0 })).filter(c => c.idMaterial);
+        const precoFinal = calcularPrecoAoVivo();
+        const peca = { 
+            id: id || Date.now().toString(), nome: document.getElementById('cad-nome').value, 
+            watts: parseFloat(document.getElementById('cad-watts').value) || 0, tempoMaq: parseFloat(document.getElementById('cad-tempo-maq').value) || 0,
+            kwh: parseFloat(document.getElementById('cad-kwh').value) || 0, valorHora: parseFloat(document.getElementById('cad-valor-hora').value) || 0,
+            tempoHumano: parseFloat(document.getElementById('cad-tempo-humano').value) || 0, margem: parseFloat(document.getElementById('cad-margem').value) || 0,
+            composicao: comps, venda: precoFinal 
+        }; 
+
+        if(id) dbPec[dbPec.findIndex(p => p.id === id)] = peca; else dbPec.push(peca); 
+
+        localStorage.setItem(prefix+'pec', JSON.stringify(dbPec)); 
+        limparPeca(); switchTab('catalogo'); 
+    }
+
+    function editarPeca(id) { 
+        const p = dbPec.find(i => i.id === id); 
+        document.getElementById('edit-id-peca').value = p.id; document.getElementById('cad-nome').value = p.nome; 
+        document.getElementById('cad-watts').value = p.watts || 150; document.getElementById('cad-tempo-maq').value = p.tempoMaq || 0;
+        document.getElementById('cad-kwh').value = p.kwh || 0.80; document.getElementById('cad-valor-hora').value = p.valorHora || 25;
+        document.getElementById('cad-tempo-humano').value = p.tempoHumano || 0.5; document.getElementById('cad-margem').value = p.margem || 30;
+        document.getElementById('listaCores').innerHTML = ''; p.composicao.forEach(c => addCorInput(c.idMaterial, c.peso)); 
+        document.getElementById('ind-peca').style.display = 'inline'; document.getElementById('btn-cancel-peca').style.display = 'block'; 
+        document.getElementById('btn-save-peca').innerText = "Atualizar Peça"; 
+        switchTab('cadastro'); calcularPrecoAoVivo();
+    }
+
+    function limparPeca() { 
+        document.getElementById('edit-id-peca').value = ""; document.getElementById('cad-nome').value = ""; 
+        document.getElementById('listaCores').innerHTML = ''; document.getElementById('ind-peca').style.display = 'none'; 
+        document.getElementById('btn-cancel-peca').style.display = 'none'; document.getElementById('btn-save-peca').innerText = "Salvar no Catálogo (Apenas Receita)"; 
+        addCorInput(); calcularPrecoAoVivo();
+    }
+
+    // --- CATÁLOGO ---
+    function renderCat() { 
+        document.getElementById('bodyCatalogo').innerHTML = dbPec.map(p => { 
+            let cMat = 0; p.composicao.forEach(c => { const m = dbEst.find(x => x.id === c.idMaterial); if(m) cMat += (c.peso/1000)*m.custoKg; }); 
+            const cEne = ((p.watts||0)/1000) * (p.kwh||0) * (p.tempoMaq||0); const cMob = (p.valorHora||0) * (p.tempoHumano||0);
+            const cmv = cMat + cEne + cMob + dbCfg.custoEmb; 
+            return `<tr><td><strong>${p.nome}</strong></td><td>R$ ${cmv.toFixed(2)}</td><td><strong style="color:var(--success)">R$ ${p.venda.toFixed(2)}</strong></td><td><div class="acoes-container"><button class="btn-acao" onclick="criarPedido('${p.id}')" style="color:var(--primary);">Criar Pedido 🛒</button><button class="btn-acao" onclick="editarPeca('${p.id}')" style="color:var(--warning);">Editar</button><button class="btn-acao" onclick="excluirPec('${p.id}')" style="color:red;">X</button></div></td></tr>`; 
+        }).join(''); 
+    }
+    function excluirPec(id) { if(confirm("Apagar peça do catálogo?")) { dbPec = dbPec.filter(i => i.id !== id); localStorage.setItem(prefix+'pec', JSON.stringify(dbPec)); renderCat(); } }
+    
+    function criarPedido(idPeca) {
+        const p = dbPec.find(x => x.id === idPeca); const cliente = prompt(`Novo pedido de "${p.nome}".\nQual o nome do cliente/identificador?`, "Cliente/Shopee"); if (!cliente) return;
+        const valorReal = prompt(`Qual o valor negociado da venda?`, p.venda ? p.venda.toFixed(2) : '0.00');
+        if (valorReal !== null && parseFloat(valorReal) > 0) {
+            dbPed.push({ 
+                id: Date.now().toString(), 
+                itens: [{ pecaId: p.id, qtd: 1 }], 
+                pecaNome: p.nome, 
+                cliente: cliente, 
+                valor: parseFloat(valorReal), 
+                status: 'fila', 
+                data: new Date().toLocaleDateString('pt-BR'), 
+                faturado: false,
+                estoqueDescontado: false
+            });
+            localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); alert("Pedido enviado para a Fila de Produção no Kanban!"); switchTab('pedidos');
+        }
+    }
+
+    // --- KANBAN ---
+    const colunasK = ['fila', 'imprimindo', 'acabamento', 'concluido'];
+    function renderPedidos() { 
+        document.getElementById('kb-col-fila').innerHTML = ''; document.getElementById('kb-count-fila').innerText = '0'; document.getElementById('kb-col-imp').innerHTML = ''; document.getElementById('kb-count-imp').innerText = '0'; document.getElementById('kb-col-acab').innerHTML = ''; document.getElementById('kb-count-acab').innerText = '0'; document.getElementById('kb-col-conc').innerHTML = ''; document.getElementById('kb-count-conc').innerText = '0'; 
+        let counts = { fila: 0, imprimindo: 0, acabamento: 0, concluido: 0 }; 
+        
+        dbPed.forEach(ped => { 
+            counts[ped.status]++; const div = document.createElement('div'); div.className = 'k-card'; 
+            const idx = colunasK.indexOf(ped.status); 
+            const btnPrev = `<button class="btn-k" ${idx === 0 || ped.faturado ? 'disabled' : ''} onclick="moverPedido('${ped.id}', -1)">◀ Voltar</button>`; 
+            const btnNext = `<button class="btn-k" ${idx === colunasK.length - 1 ? 'disabled' : ''} onclick="moverPedido('${ped.id}', 1)">Avançar ▶</button>`; 
+            const badgeFaturado = ped.faturado ? `<span style="float:right; background:var(--success); color:#000; padding:2px 5px; font-size:0.6rem; border-radius:3px; margin-bottom:5px;">FATURADO</span>` : ''; 
+            const badgeEstoque = ped.estoqueDescontado ? `<span style="float:right; background:var(--primary); color:#000; padding:2px 5px; font-size:0.6rem; border-radius:3px; margin-right:5px; margin-bottom:5px;">ESTOQUE -</span>` : '';
+            
+            div.innerHTML = `<div>${badgeFaturado}${badgeEstoque}</div><div style="clear:both"></div><h4>${ped.pecaNome}</h4><p>👤 ${ped.cliente}</p><p>💰 R$ ${ped.valor.toFixed(2)}</p><div class="k-actions">${btnPrev}<button class="btn-k" style="background:transparent; color:var(--danger)" onclick="excluirPedido('${ped.id}')">Excluir</button>${btnNext}</div>`; 
+            
+            let targetDiv = 'kb-col-' + (ped.status === 'imprimindo' ? 'imp' : (ped.status === 'acabamento' ? 'acab' : (ped.status === 'concluido' ? 'conc' : 'fila'))); 
+            document.getElementById(targetDiv).appendChild(div); 
+        }); 
+        document.getElementById('kb-count-fila').innerText = counts.fila; document.getElementById('kb-count-imp').innerText = counts.imprimindo; document.getElementById('kb-count-acab').innerText = counts.acabamento; document.getElementById('kb-count-conc').innerText = counts.concluido; 
+    }
+
+    function moverPedido(id, step) { 
+        const ped = dbPed.find(p => p.id === id); 
+        let idx = colunasK.indexOf(ped.status); 
+        let newIdx = idx + step; 
+        
+        if(newIdx >= 0 && newIdx < colunasK.length) { 
+            ped.status = colunasK[newIdx]; 
+
+            if (ped.status === 'imprimindo' && !ped.estoqueDescontado) {
+                let faltouEstoque = false; let msgFalta = "";
+                if(ped.itens) {
+                    ped.itens.forEach(item => {
+                        const peca = dbPec.find(p => p.id === item.pecaId);
+                        if(peca && peca.composicao) {
+                            peca.composicao.forEach(comp => {
+                                const mat = dbEst.find(m => m.id === comp.idMaterial);
+                                if(mat) { mat.pesoRestante -= (comp.peso * item.qtd); if(mat.pesoRestante < 0) { faltouEstoque = true; msgFalta += `\n- ${mat.nome} (Faltou material)`; } }
+                            });
+                        }
+                    });
+                }
+                ped.estoqueDescontado = true; localStorage.setItem(prefix+'est', JSON.stringify(dbEst));
+                if(faltouEstoque) { alert(`⚠️ Atenção: O material foi descontado do estoque, mas os seguintes itens ficaram com quantidade negativa:${msgFalta}\n\nLembre-se de reabastecer!`); } 
+                else { alert("✅ Material descontado do estoque virtual com sucesso!"); }
+            }
+
+            if (ped.status === 'fila' && ped.estoqueDescontado) {
+                if(ped.itens) {
+                    ped.itens.forEach(item => {
+                        const peca = dbPec.find(p => p.id === item.pecaId);
+                        if(peca && peca.composicao) { peca.composicao.forEach(comp => { const mat = dbEst.find(m => m.id === comp.idMaterial); if(mat) mat.pesoRestante += (comp.peso * item.qtd); }); }
+                    });
+                }
+                ped.estoqueDescontado = false; localStorage.setItem(prefix+'est', JSON.stringify(dbEst));
+                alert("↩️ Pedido voltou para a fila. Os materiais foram devolvidos ao estoque!");
+            }
+
+            if(ped.status === 'concluido' && !ped.faturado) { 
+                dbFluxo.push({ id: Date.now().toString(), data: new Date().toLocaleDateString('pt-BR'), item: `Pedido Finalizado: ${ped.pecaNome}`, tipo: 'Venda (Pedido)', valor: ped.valor, categoria: 'entrada' }); 
+                localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); ped.faturado = true; 
+                alert(`📦 Pedido Entregue!\nO valor de R$ ${ped.valor.toFixed(2)} foi faturado no seu Caixa.`); 
+            } 
+
+            localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); renderPedidos(); 
+        } 
+    }
+
+    function excluirPedido(id) { 
+        const ped = dbPed.find(p => p.id === id); 
+        if(ped.faturado) { alert("Atenção: Este pedido já foi faturado e está no Caixa. Ele será removido apenas deste quadro."); } 
+        if(confirm("Deseja realmente excluir este pedido?")) { 
+            if(ped.estoqueDescontado && !ped.faturado) {
+                if(ped.itens) {
+                    ped.itens.forEach(item => {
+                        const peca = dbPec.find(p => p.id === item.pecaId);
+                        if(peca && peca.composicao) { peca.composicao.forEach(comp => { const mat = dbEst.find(m => m.id === comp.idMaterial); if(mat) mat.pesoRestante += (comp.peso * item.qtd); }); }
+                    });
+                    localStorage.setItem(prefix+'est', JSON.stringify(dbEst)); alert("Materiais não utilizados foram devolvidos ao estoque virtual.");
+                }
+            }
+            dbPed = dbPed.filter(p => p.id !== id); localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); renderPedidos(); 
+        } 
+    }
+
+    // --- ORÇAMENTOS ---
+    function atualizarDataEstimada() { const dias = parseInt(document.getElementById('orc-prazo').value) || 0; const data = new Date(); data.setDate(data.getDate() + dias); const dataFormatada = data.toLocaleDateString('pt-BR'); document.getElementById('orc-data-estimada').innerText = `Entrega estimada: ${dataFormatada}`; return dataFormatada; }
+    function prepararOrcamento() { document.getElementById('orc-prazo').value = dbCfg.prazoPadrao || 5; atualizarDataEstimada(); const sel = document.getElementById('orc-sel-peca'); sel.innerHTML = '<option value="">Escolha a peça...</option>' + dbPec.map(p => `<option value="${p.id}">${p.nome}</option>`).join(''); sel.onchange = function() { const p = dbPec.find(x => x.id === this.value); if(p) document.getElementById('orc-valor').value = p.venda ? p.venda.toFixed(2) : '0.00'; }; renderOrcamento(); }
+    function addOrcItem() { const id = document.getElementById('orc-sel-peca').value; const qtd = parseInt(document.getElementById('orc-qtd').value); const valor = parseFloat(document.getElementById('orc-valor').value); if(!id || !qtd || !valor) return alert("Selecione a peça e preencha quantidade e valor."); const p = dbPec.find(x => x.id === id); orcItens.push({ idUnico: Date.now(), pecaId: p.id, nome: p.nome, qtd: qtd, valorUnit: valor, subtotal: qtd * valor }); renderOrcamento(); }
+    function removeOrcItem(idUnico) { orcItens = orcItens.filter(i => i.idUnico !== idUnico); renderOrcamento(); }
+    function calcOrcTotal() { const subtotal = orcItens.reduce((acc, item) => acc + item.subtotal, 0); const desc = parseFloat(document.getElementById('orc-desc').value) || 0; const acre = parseFloat(document.getElementById('orc-acre').value) || 0; const total = subtotal - desc + acre; document.getElementById('orc-total-display').innerText = `R$ ${total.toFixed(2)}`; return { subtotal, desc, acre, total }; }
+    function renderOrcamento() { 
+        const lista = document.getElementById('orc-lista-itens'); 
+        if(orcItens.length === 0) { 
+            lista.innerHTML = '<p style="color:var(--text-dim); text-align:center; padding:20px;">Nenhum item adicionado.</p>'; 
+        } else { 
+            lista.innerHTML = orcItens.map(i => `
+                <div class="orc-item-row">
+                    <div><strong>${i.nome}</strong></div>
+                    <div>${i.qtd}x R$ ${i.valorUnit.toFixed(2)}</div>
+                    <div style="font-weight:bold; color:var(--primary)">R$ ${i.subtotal.toFixed(2)}</div>
+                    <button onclick="removeOrcItem(${i.idUnico})" style="background:none; border:none; color:var(--danger); cursor:pointer; font-weight:bold;">X</button>
+                </div>
+            `).join(''); 
+        } 
+        calcOrcTotal(); 
+    }
+    
+    function gerarWhatsApp() {
+        if(orcItens.length === 0) return alert("Adicione itens ao orçamento primeiro.");
+        const cliente = document.getElementById('orc-cliente').value || "Cliente"; const obs = document.getElementById('orc-obs').value; const dataEst = atualizarDataEstimada(); const vals = calcOrcTotal(); const vendedor = dbCfg.vendedor || "Atendimento";
+        let texto = `*FABRA 3D - ORÇAMENTO*\nOlá, ${cliente}! Tudo bem?\n\nSegue o resumo do seu pedido:\n\n`;
+        orcItens.forEach(i => { texto += `▪️ ${i.qtd}x ${i.nome} - R$ ${i.subtotal.toFixed(2)}\n`; });
+        texto += `\n*Subtotal:* R$ ${vals.subtotal.toFixed(2)}\n`;
+        if(vals.desc > 0) texto += `*Desconto:* - R$ ${vals.desc.toFixed(2)}\n`; if(vals.acre > 0) texto += `*Acréscimo/Frete:* + R$ ${vals.acre.toFixed(2)}\n`;
+        texto += `\n💰 *TOTAL A PAGAR: R$ ${vals.total.toFixed(2)}*\n📦 *Previsão de Entrega:* ${dataEst}\n\n`;
+        if(obs) texto += `_Obs: ${obs}_\n\n`; texto += `Qualquer dúvida, estou à disposição!\nAtt, ${vendedor} | *FABRA 3D*`;
+
+        const textArea = document.createElement("textarea"); textArea.value = texto; textArea.style.position = "fixed"; textArea.style.left = "-999999px"; textArea.style.top = "-999999px"; document.body.appendChild(textArea); textArea.focus(); textArea.select();
+        try { document.execCommand('copy'); alert("✅ Orçamento copiado com sucesso! Pode colar no WhatsApp do cliente."); } catch (err) { alert("Erro ao copiar."); } textArea.remove();
+    }
+    
+    function converterOrcamentoEmPedido() { 
+        if(orcItens.length === 0) return alert("O orçamento está vazio."); 
+        const clienteBase = document.getElementById('orc-cliente').value || "Cliente s/ nome"; const dataEst = atualizarDataEstimada(); const vals = calcOrcTotal(); 
+        const descPecas = orcItens.map(i => `${i.qtd}x ${i.nome}`).join(', '); const clienteComPrazo = `${clienteBase} (Entrega: ${dataEst})`; 
+        
+        const itensParaEstoque = orcItens.map(i => ({ pecaId: i.pecaId, qtd: i.qtd }));
+
+        dbPed.push({ id: Date.now().toString(), itens: itensParaEstoque, pecaNome: `Orç: ${descPecas}`, cliente: clienteComPrazo, valor: vals.total, status: 'fila', data: new Date().toLocaleDateString('pt-BR'), faturado: false, estoqueDescontado: false }); 
+        localStorage.setItem(prefix+'ped', JSON.stringify(dbPed)); alert("Orçamento transformado em Pedido!"); 
+        orcItens = []; document.getElementById('orc-cliente').value = ''; document.getElementById('orc-desc').value = '0'; document.getElementById('orc-acre').value = '0'; switchTab('pedidos'); 
+    }
+
+    // --- FINANCEIRO ---
+    function togglePesoInv() { document.getElementById('box-inv-peso').style.display = (document.getElementById('inv-tipo').value === 'Filamento') ? 'block' : 'none'; }
+    function registrarInvestimento() { const nome = document.getElementById('inv-nome').value; const valor = parseFloat(document.getElementById('inv-valor').value); const tipo = document.getElementById('inv-tipo').value; if(!nome || !valor) return alert("Preencha os dados!"); const idFluxo = Date.now().toString(); let nomeDisplay = nome; if(tipo === 'Filamento') { const peso = parseFloat(document.getElementById('inv-peso').value); if(!peso) return alert("Informe o peso!"); nomeDisplay = `Filamento: ${nome} (${peso}g)`; dbEst.push({ id: idFluxo + '_est', nome: nome, pesoInicial: peso, pesoRestante: peso, custoKg: valor / (peso/1000), idFluxo: idFluxo }); localStorage.setItem(prefix+'est', JSON.stringify(dbEst)); } dbFluxo.push({ id: idFluxo, data: new Date().toLocaleDateString('pt-BR'), item: nomeDisplay, tipo: tipo, valor: valor, categoria: 'saida' }); localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); document.getElementById('inv-nome').value = ''; document.getElementById('inv-valor').value = ''; document.getElementById('inv-peso').value = ''; renderFinanceiro(); alert("Gasto registrado!"); }
+    
+    function renderFinanceiro() { 
+        let investido = 0; let retorno = 0; 
+        document.getElementById('bodyFluxo').innerHTML = dbFluxo
+            .sort((a,b) => b.id.localeCompare(a.id)) 
+            .map(f => { 
+                if(f.categoria === 'saida') investido += f.valor; else retorno += f.valor; 
+                const badgeExtra = f.tipo === 'Filamento' ? '<span class="badge-cat cat-sync">Sincronizado</span>' : ''; 
+                return `<tr><td>${f.data}</td><td><strong>${f.item}</strong></td><td><span class="badge-cat ${f.categoria === 'entrada' ? 'cat-venda' : 'cat-invest'}">${f.tipo}</span>${badgeExtra}</td><td style="color:${f.categoria === 'entrada' ? 'var(--success)' : 'var(--danger)'}">${f.categoria === 'entrada' ? '+' : '-'} R$ ${f.valor.toFixed(2)}</td><td><button onclick="excluirFluxo('${f.id}')" style="color:red; background:none; border:none;">X</button></td></tr>`; 
+            }).join(''); 
+        document.getElementById('fin-investido').innerText = `R$ ${investido.toFixed(2)}`; document.getElementById('fin-retorno').innerText = `R$ ${retorno.toFixed(2)}`; const saldo = retorno - investido; document.getElementById('fin-saldo').innerText = `R$ ${saldo.toFixed(2)}`; document.getElementById('fin-saldo').style.color = saldo >= 0 ? 'var(--success)' : 'var(--danger)'; 
+    }
+    
+    function excluirFluxo(id) { dbFluxo = dbFluxo.filter(f => f.id !== id); localStorage.setItem(prefix+'fluxo', JSON.stringify(dbFluxo)); renderFinanceiro(); }
+    
+    function salvarConfig() { 
+        dbCfg = { vendedor: document.getElementById('cfg-vendedor').value || 'Atendimento', prazoPadrao: parseInt(document.getElementById('cfg-prazo').value) || 5, taxaVar: parseFloat(document.getElementById('cfg-taxa').value) || 0, taxaFixa: parseFloat(document.getElementById('cfg-fixo').value) || 0, custoEmb: parseFloat(document.getElementById('cfg-emb').value) || 0 }; 
+        localStorage.setItem(prefix+'cfg', JSON.stringify(dbCfg)); alert("Configurações Salvas!"); 
+        if(document.getElementById('cadastro').classList.contains('active')) calcularPrecoAoVivo();
+    }
+</script>
+</body>
+</html>
